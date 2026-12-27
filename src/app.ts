@@ -1,0 +1,70 @@
+﻿import operatorRoutes from "./modules/operators/operator.routes.js";
+import protectedRoutes from "./modules/auth/protected.routes.js";
+import { toNodeHandler } from "better-auth/node";
+import { auth } from "./modules/auth/auth.js";
+import { isDatabaseConnected } from "./config/database.js";
+import aiRoutes from "./modules/ai/ai.routes.js";
+import express from "express";
+import cors from "cors";
+import helmet from "helmet";
+import morgan from "morgan";
+import cookieParser from "cookie-parser";
+
+import { env } from "./config/env.js";
+import { errorHandler } from "./middlewares/error-handler.js";
+import { notFound } from "./middlewares/not-found.js";
+
+const app = express();
+
+app.disable("x-powered-by");
+
+app.use(helmet());
+
+app.use(cors({
+  origin: env.CLIENT_URL,
+  credentials: true
+}));
+
+app.use(morgan("dev"));
+app.all("/api/auth/*splat", toNodeHandler(auth));
+app.use(express.json({ limit: "1mb" }));
+app.use("/api/ai", aiRoutes);
+app.use(express.urlencoded({ extended: true }));
+app.use(cookieParser());
+
+app.get("/", (_req, res) => {
+  res.json({
+    success: true,
+    message: "Welcome to EcoLoop API",
+    version: "1.0.0"
+  });
+});
+
+app.get("/api/health", (_req, res) => {
+  const databaseConnected = isDatabaseConnected();
+
+  res.status(databaseConnected ? 200 : 503).json({
+    success: databaseConnected,
+    service: "EcoLoop API",
+    version: "1.0.0",
+    status: databaseConnected ? "running" : "degraded",
+    database: databaseConnected ? "connected" : "disconnected",
+    environment: env.NODE_ENV,
+    uptime: process.uptime(),
+    timestamp: new Date().toISOString()
+  });
+});
+
+app.use("/api/access", protectedRoutes);
+
+app.use("/api/operators", operatorRoutes);
+
+app.use(notFound);
+app.use(errorHandler);
+
+export default app;
+
+
+
+
+

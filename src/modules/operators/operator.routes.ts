@@ -1,0 +1,258 @@
+﻿import { operatorStatusSchema } from "./operator.schema.js";
+import { Router } from "express";
+import { ObjectId } from "mongodb";
+
+import { auth, authMongoClient } from "../auth/auth.js";
+import { env } from "../../config/env.js";
+
+import { requireAuth } from "../../middlewares/require-auth.js";
+import { requireRole } from "../../middlewares/require-role.js";
+
+import {
+  createOperatorSchema,
+  operatorQuerySchema
+} from "./operator.schema.js";
+
+const router = Router();
+
+const users = authMongoClient
+  .db(env.MONGODB_DB_NAME)
+  .collection("user");
+
+const projection = {
+  name: 1,
+  email: 1,
+  role: 1,
+  active: 1,
+  createdAt: 1,
+  updatedAt: 1
+};
+
+router.use(requireAuth, requireRole("admin"));
+
+router.post("/", async (req, res, next) => {
+  try {
+    const parsed = createOperatorSchema.safeParse(req.body);
+
+    if (!parsed.success) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid operator information"
+      });
+      return;
+    }
+
+    const { name, email, password } = parsed.data;
+
+    if (await users.findOne({ email })) {
+      res.status(409).json({
+        success: false,
+        message: "Email already registered"
+      });
+      return;
+    }
+
+    const result = await auth.api.signUpEmail({
+      body: { name, email, password }
+    });
+
+    const id = new ObjectId(result.user.id);
+
+    const update = await users.updateOne(
+      {
+        _id: id,
+        email,
+        role: "customer"
+      },
+      {
+        $set: {
+          role: "operator",
+          active: true,
+          updatedAt: new Date()
+        }
+      }
+    );
+
+    if (update.modifiedCount !== 1) {
+      throw new Error("Operator role assignment failed");
+    }
+
+    const operator = await users.findOne(
+      { _id: id },
+      { projection }
+    );
+
+    res.status(201).json({
+      success: true,
+      message: "Operator created successfully",
+      data: operator
+    });
+
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.get("/", async (req, res, next) => {
+  try {
+    const parsed = operatorQuerySchema.safeParse(req.query);
+
+    if (!parsed.success) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid query parameters"
+      });
+      return;
+    }
+
+    const { search, page, limit, sort } = parsed.data;
+
+    const escaped = search.replace(
+      /[.*+?^${}()|[\]\\]/g,
+      "\\$&"
+    );
+
+    const filter = {
+      role: "operator",
+      ...(search ? {
+        $or: [
+          { name: { $regex: escaped, $options: "i" } },
+          { email: { $regex: escaped, $options: "i" } }
+        ]
+      } : {})
+    };
+
+    const sortBy: Record<string, 1 | -1> =
+      sort === "name"
+        ? { name: 1, _id: 1 }
+        : sort === "oldest"
+          ? { createdAt: 1, _id: 1 }
+          : { createdAt: -1, _id: -1 };
+
+    const [data, total] = await Promise.all([
+      users.find(filter, { projection })
+        .sort(sortBy)
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .toArray(),
+
+      users.countDocuments(filter)
+    ]);
+
+    res.json({
+      success: true,
+      data,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit)
+      }
+    });
+
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.get("/:id", async (req, res, next) => {
+  try {
+    if (!ObjectId.isValid(req.params.id)) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid operator ID"
+      });
+      return;
+    }
+
+    const operator = await users.findOne(
+      {
+        _id: new ObjectId(req.params.id),
+        role: "operator"
+      },
+      { projection }
+    );
+
+    if (!operator) {
+      res.status(404).json({
+        success: false,
+        message: "Operator not found"
+      });
+      return;
+    }
+
+    res.json({
+      success: true,
+      data: operator
+    });
+
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.patch("/:id/status", async (req, res, next) => {
+  try {
+    const id = req.params.id;
+
+    if (!ObjectId.isValid(id)) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid operator ID"
+      });
+      return;
+    }
+
+    const parsed = operatorStatusSchema.safeParse(req.body);
+
+    if (!parsed.success) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid account status"
+      });
+      return;
+    }
+
+    const operatorId = new ObjectId(id);
+
+    const result = await users.updateOne(
+      {
+        _id: operatorId,
+        role: "operator"
+      },
+      {
+        $set: {
+          active: parsed.data.active,
+          updatedAt: new Date()
+        }
+      }
+    );
+
+    if (result.matchedCount === 0) {
+      res.status(404).json({
+        success: false,
+        message: "Operator not found"
+      });
+      return;
+    }
+
+    const operator = await users.findOne(
+      { _id: operatorId, role: "operator" },
+      { projection }
+    );
+
+    res.json({
+      success: true,
+      message: parsed.data.active
+        ? "Operator activated successfully"
+        : "Operator deactivated successfully",
+      data: operator
+    });
+
+  } catch (error) {
+    next(error);
+  }
+});
+
+export default router;
+

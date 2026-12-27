@@ -1,0 +1,62 @@
+﻿node_modules/
+dist/
+.env
+.env.*
+!.env.example
+*.log
+coverage/
+
+# EcoLoop security
+.env
+.env.*
+!.env.example
+node_modules/
+.next/
+dist/
+.vercel/
+backups/
+*.backup
+*.v52-backup
+*.log
+
+# Dependencies
+node_modules/
+
+# Build
+dist/
+coverage/
+*.tsbuildinfo
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+
+# Backups
+*.backup
+*.ai-backup
+*.bak
+
+# Temporary files
+.DS_Store
+Thumbs.db
+
+
+node_modules/
+.env
+.env.*
+!.env.example
+dist/
+*.log
+.vercel/
+
+node_modules/
+.env
+.env.*
+!.env.example
+dist/
+.vercel/
+*.log
