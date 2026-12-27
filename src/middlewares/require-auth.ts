@@ -1,4 +1,5 @@
-﻿import type {
+﻿import "../types/express.js";
+import type {
   Request,
   Response,
   NextFunction
@@ -115,4 +116,5 @@ export async function requireAuth(
     next(error);
   }
 }
+
 

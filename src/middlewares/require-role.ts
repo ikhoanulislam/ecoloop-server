@@ -1,4 +1,5 @@
-﻿import type {
+﻿import "../types/express.js";
+import type {
   Request,
   Response,
   NextFunction
@@ -33,3 +34,4 @@ export function requireRole(...allowedRoles: UserRole[]) {
     next();
   };
 }
+

@@ -1,4 +1,5 @@
-﻿import { Router } from "express";
+﻿import "../../types/express.js";
+import { Router } from "express";
 import { requireAuth } from "../../middlewares/require-auth.js";
 import { requireRole } from "../../middlewares/require-role.js";
 
@@ -51,3 +52,4 @@ router.get(
 );
 
 export default router;
+
