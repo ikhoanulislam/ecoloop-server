@@ -141,7 +141,21 @@ paymentSchema.index(
   }
 );
 
+paymentSchema.index(
+  { requestId: 1 },
+  {
+    name: "one_active_or_paid_payment_per_request",
+    unique: true,
+    partialFilterExpression: {
+      status: {
+        $in: ["CREATING", "PENDING", "PAID"]
+      }
+    }
+  }
+);
+
 export const Payment = model(
   "Payment",
   paymentSchema
 );
+
