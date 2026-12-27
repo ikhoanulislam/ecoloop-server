@@ -1,4 +1,5 @@
-﻿import wasteUploadRoutes from "./modules/uploads/waste-upload.routes.js";
+﻿import adminRequestRoutes from "./modules/requests/admin-request.routes.js";
+import wasteUploadRoutes from "./modules/uploads/waste-upload.routes.js";
 import requestRoutes from "./modules/requests/request.routes.js";
 import areaRoutes from "./modules/areas/area.routes.js";
 import uploadRoutes from "./modules/uploads/upload.routes.js";
@@ -74,11 +75,13 @@ app.use("/api/uploads", wasteUploadRoutes);
 app.use("/api/areas", areaRoutes);
 
 app.use("/api/requests", requestRoutes);
+app.use("/api/admin/requests", adminRequestRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
 
 export default app;
+
 
 
 
