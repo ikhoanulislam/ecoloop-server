@@ -43,6 +43,27 @@ export async function reconcileCustomerPayment(
     };
   }
 
+  if (payment.provider === "NO_CHARGE") {
+
+    if (
+      payment.status === "PAID" &&
+      payment.amountMinor === 0 &&
+      request.finalFee === 0 &&
+      request.paymentStatus === "PAID" &&
+      ["PAID", "COMPLETED"].includes(request.status)
+    ) {
+      return {
+        state: "PAID",
+        canRetry: false
+      };
+    }
+
+    throw new CheckoutError(
+      "Free settlement requires review",
+      409
+    );
+  }
+
   if (!payment.stripeSessionId) {
     return {
       state: "RECONCILIATION_REQUIRED",
@@ -116,4 +137,5 @@ export async function reconcileCustomerPayment(
     canRetry: false
   };
 }
+
 
