@@ -1,4 +1,5 @@
-﻿import adminRequestRoutes from "./modules/requests/admin-request.routes.js";
+﻿import operatorRequestRoutes from "./modules/requests/operator-request.routes.js";
+import adminRequestRoutes from "./modules/requests/admin-request.routes.js";
 import wasteUploadRoutes from "./modules/uploads/waste-upload.routes.js";
 import requestRoutes from "./modules/requests/request.routes.js";
 import areaRoutes from "./modules/areas/area.routes.js";
@@ -76,11 +77,13 @@ app.use("/api/areas", areaRoutes);
 
 app.use("/api/requests", requestRoutes);
 app.use("/api/admin/requests", adminRequestRoutes);
+app.use("/api/operator/requests", operatorRequestRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
 
 export default app;
+
 
 
 
