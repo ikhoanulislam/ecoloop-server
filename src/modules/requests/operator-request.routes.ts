@@ -99,6 +99,199 @@ router.get("/", async (req, res) => {
 
 // REQUEST DETAILS
 
+// OPERATOR DASHBOARD ANALYTICS
+
+router.get("/summary", async (req, res) => {
+
+  const [summary] = await WasteRequest.aggregate([
+
+    {
+      $match: {
+        operatorId: req.user!.id
+      }
+    },
+
+    {
+      $facet: {
+
+        statuses: [
+          {
+            $group: {
+              _id: "$status",
+              count: { $sum: 1 }
+            }
+          }
+        ],
+
+        collection: [
+
+          {
+            $match: {
+              collectedAt: { $type: "date" }
+            }
+          },
+
+          {
+            $unwind: "$items"
+          },
+
+          {
+            $group: {
+              _id: null,
+              totalWeight: {
+                $sum: {
+                  $ifNull: ["$items.actualWeight", 0]
+                }
+              }
+            }
+          }
+
+        ],
+
+        materials: [
+
+          {
+            $match: {
+              collectedAt: { $type: "date" }
+            }
+          },
+
+          {
+            $unwind: "$items"
+          },
+
+          {
+            $group: {
+              _id: "$items.categoryId",
+
+              name: {
+                $first: "$items.categoryName"
+              },
+
+              weight: {
+                $sum: {
+                  $ifNull: ["$items.actualWeight", 0]
+                }
+              }
+            }
+          },
+
+          {
+            $sort: {
+              weight: -1,
+              _id: 1
+            }
+          }
+
+        ],
+
+        recycling: [
+
+          {
+            $match: {
+              processingStatus: "PROCESSED",
+              status: "COMPLETED",
+              paymentStatus: "PAID"
+            }
+          },
+
+          {
+            $count: "total"
+          }
+
+        ],
+
+        recent: [
+
+          {
+            $sort: {
+              createdAt: -1,
+              _id: -1
+            }
+          },
+
+          {
+            $limit: 5
+          },
+
+          {
+            $project: {
+              requestNumber: 1,
+              customerName: 1,
+              areaName: 1,
+              city: 1,
+              status: 1,
+              estimatedFee: 1,
+              finalFee: 1,
+              scheduledDate: 1,
+              createdAt: 1
+            }
+          }
+
+        ]
+
+      }
+    }
+
+  ]);
+
+  const counts: Record<string, number> =
+    Object.fromEntries(
+      (summary?.statuses ?? []).map(
+        (item: { _id: string; count: number }) =>
+          [item._id, item.count]
+      )
+    );
+
+  const totalAssigned = Object.values(counts)
+    .reduce((sum, count) => sum + count, 0);
+
+  res.json({
+    success: true,
+
+    data: {
+
+      totalAssigned,
+
+      pendingSchedule: counts.APPROVED ?? 0,
+
+      scheduled: counts.SCHEDULED ?? 0,
+
+      collected:
+        (counts.COLLECTED ?? 0) +
+        (counts.AWAITING_PAYMENT ?? 0) +
+        (counts.PAID ?? 0) +
+        (counts.COMPLETED ?? 0),
+
+      awaitingPayment: counts.AWAITING_PAYMENT ?? 0,
+
+      readyForRecycling: counts.PAID ?? 0,
+
+      completed: counts.COMPLETED ?? 0,
+
+      totalWeight: Number(
+        (summary?.collection?.[0]?.totalWeight ?? 0)
+          .toFixed(2)
+      ),
+
+      processedRequests:
+        summary?.recycling?.[0]?.total ?? 0,
+
+      statusDistribution:
+        summary?.statuses ?? [],
+
+      materialDistribution:
+        summary?.materials ?? [],
+
+      recentRequests:
+        summary?.recent ?? []
+
+    }
+  });
+
+});
+
+
 router.get("/:id", async (req, res) => {
 
   const id = req.params.id;
@@ -412,4 +605,5 @@ router.patch("/:id/await-payment", async (req, res) => {
 });
 
 export default router;
+
 
