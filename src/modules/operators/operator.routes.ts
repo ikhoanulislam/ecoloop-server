@@ -1,4 +1,4 @@
-﻿import { operatorStatusSchema } from "./operator.schema.js";
+﻿import { operatorStatusSchema, updateOperatorSchema } from "./operator.schema.js";
 import { Router } from "express";
 import { ObjectId } from "mongodb";
 
@@ -22,6 +22,7 @@ const users = authMongoClient
 const projection = {
   name: 1,
   email: 1,
+  phone: 1,
   role: 1,
   active: 1,
   createdAt: 1,
@@ -42,7 +43,7 @@ router.post("/", async (req, res, next) => {
       return;
     }
 
-    const { name, email, password } = parsed.data;
+    const { name, email, password, phone } = parsed.data;
 
     if (await users.findOne({ email })) {
       res.status(409).json({
@@ -68,6 +69,7 @@ router.post("/", async (req, res, next) => {
         $set: {
           role: "operator",
           active: true,
+          phone,
           updatedAt: new Date()
         }
       }
@@ -105,7 +107,7 @@ router.get("/", async (req, res, next) => {
       return;
     }
 
-    const { search, page, limit, sort } = parsed.data;
+    const { search, page, limit, sort, status } = parsed.data;
 
     const escaped = search.replace(
       /[.*+?^${}()|[\]\\]/g,
@@ -114,10 +116,16 @@ router.get("/", async (req, res, next) => {
 
     const filter = {
       role: "operator",
+      ...(status === "active"
+        ? { active: { $ne: false } }
+        : status === "inactive"
+          ? { active: false }
+          : {}),
       ...(search ? {
         $or: [
           { name: { $regex: escaped, $options: "i" } },
-          { email: { $regex: escaped, $options: "i" } }
+          { email: { $regex: escaped, $options: "i" } },
+          { phone: { $regex: escaped, $options: "i" } }
         ]
       } : {})
     };
@@ -254,5 +262,67 @@ router.patch("/:id/status", async (req, res, next) => {
   }
 });
 
+router.patch("/:id", async (req, res, next) => {
+  try {
+    const id = req.params.id;
+
+    if (typeof id !== "string" || !ObjectId.isValid(id)) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid operator ID"
+      });
+      return;
+    }
+
+    const parsed = updateOperatorSchema.safeParse(req.body);
+
+    if (!parsed.success) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid operator update",
+        errors: parsed.error.flatten()
+      });
+      return;
+    }
+
+    const filter = {
+      _id: new ObjectId(id),
+      role: "operator"
+    };
+
+    const result = await users.updateOne(
+      filter,
+      {
+        $set: {
+          ...parsed.data,
+          updatedAt: new Date()
+        }
+      }
+    );
+
+    if (!result.matchedCount) {
+      res.status(404).json({
+        success: false,
+        message: "Operator not found"
+      });
+      return;
+    }
+
+    const operator = await users.findOne(
+      filter,
+      { projection }
+    );
+
+    res.json({
+      success: true,
+      message: "Operator updated successfully",
+      data: operator
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
 export default router;
+
 
