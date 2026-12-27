@@ -1,4 +1,5 @@
-﻿import { databaseReady } from "./middlewares/database-ready.js";
+﻿import uploadRoutes from "./modules/uploads/upload.routes.js";
+import { databaseReady } from "./middlewares/database-ready.js";
 import categoryRoutes from "./modules/categories/category.routes.js";
 import operatorRoutes from "./modules/operators/operator.routes.js";
 import protectedRoutes from "./modules/auth/protected.routes.js";
@@ -64,10 +65,13 @@ app.use("/api/operators", operatorRoutes);
 
 app.use("/api/categories", categoryRoutes);
 
+app.use("/api/uploads", uploadRoutes);
+
 app.use(notFound);
 app.use(errorHandler);
 
 export default app;
+
 
 
 
