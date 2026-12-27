@@ -20,7 +20,7 @@ const valid = {
   areaId: "6b310898f5dd627d1200ee55",
   address: "Example road and collection address",
   preferredDate: "2099-12-31",
-  preferredTime: "09-12"
+  preferredTime: "09:00-12:00"
 };
 
 assert.equal(createRequestSchema.safeParse(valid).success, true);
@@ -89,3 +89,5 @@ assert.equal(requestQuerySchema.safeParse({
 }).success, false);
 
 console.log("ALL 20 REQUEST BUSINESS RULE TESTS PASSED");
+
+

@@ -1,4 +1,5 @@
-﻿import areaRoutes from "./modules/areas/area.routes.js";
+﻿import requestRoutes from "./modules/requests/request.routes.js";
+import areaRoutes from "./modules/areas/area.routes.js";
 import uploadRoutes from "./modules/uploads/upload.routes.js";
 import { databaseReady } from "./middlewares/database-ready.js";
 import categoryRoutes from "./modules/categories/category.routes.js";
@@ -70,10 +71,13 @@ app.use("/api/uploads", uploadRoutes);
 
 app.use("/api/areas", areaRoutes);
 
+app.use("/api/requests", requestRoutes);
+
 app.use(notFound);
 app.use(errorHandler);
 
 export default app;
+
 
 
 

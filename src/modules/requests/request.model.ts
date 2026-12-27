@@ -151,7 +151,7 @@ const requestSchema = new Schema(
     preferredTime: {
       type: String,
       required: true,
-      enum: ["09-12", "12-15", "15-18"]
+      enum: ["09:00-12:00", "12:00-15:00", "15:00-18:00"]
     },
 
     scheduledDate: {
@@ -229,3 +229,5 @@ export const WasteRequest = model(
   "WasteRequest",
   requestSchema
 );
+
+

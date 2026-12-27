@@ -68,9 +68,9 @@ export const createRequestSchema = z.object({
   preferredDate: dateSchema,
 
   preferredTime: z.enum([
-    "09-12",
-    "12-15",
-    "15-18"
+    "09:00-12:00",
+    "12:00-15:00",
+    "15:00-18:00"
   ]),
 
   description: z.string()
@@ -119,3 +119,5 @@ export const cancelRequestSchema = z.object({
     .max(500)
     .default("")
 }).strict();
+
+
