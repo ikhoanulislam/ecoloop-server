@@ -1,4 +1,5 @@
-﻿import { Router } from "express";
+﻿import { WasteUpload } from "../uploads/waste-upload.model.js";
+import { Router } from "express";
 import { Types } from "mongoose";
 
 import { WasteRequest } from "./request.model.js";
@@ -84,6 +85,40 @@ router.post("/", async (req, res, next) => {
       ])
     );
 
+    const uploadIds = input.items.flatMap(item =>
+      item.imageUploadId ? [item.imageUploadId] : []
+    );
+
+    if (new Set(uploadIds).size !== uploadIds.length) {
+      res.status(400).json({
+        success: false,
+        message: "Select a separate photo for each material"
+      });
+      return;
+    }
+
+    const uploads = uploadIds.length
+      ? await WasteUpload.find({
+          _id: { $in: uploadIds },
+          customerId: user.id
+        }).lean()
+      : [];
+
+    if (uploads.length !== uploadIds.length) {
+      res.status(400).json({
+        success: false,
+        message: "One or more waste images are unavailable"
+      });
+      return;
+    }
+
+    const uploadMap = new Map(
+      uploads.map(upload => [
+        String(upload._id),
+        upload.url
+      ])
+    );
+
     const items = input.items.map(item => {
 
       const category = categoryMap.get(item.categoryId)!;
@@ -93,7 +128,10 @@ router.post("/", async (req, res, next) => {
         categoryName: category.name,
         estimatedWeight: item.estimatedWeight,
         pricePerKg: category.pricePerKg,
-        description: item.description
+        description: item.description,
+        image: item.imageUploadId
+          ? uploadMap.get(item.imageUploadId) || ""
+          : ""
       };
     });
 
@@ -372,3 +410,4 @@ router.patch("/:id/cancel", async (req, res, next) => {
 });
 
 export default router;
+

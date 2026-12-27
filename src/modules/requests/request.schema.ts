@@ -34,6 +34,7 @@ const dateSchema = z.string()
 
 const itemSchema = z.object({
   categoryId: objectId.transform(value => value.toLowerCase()),
+  imageUploadId: objectId.transform(value => value.toLowerCase()).optional(),
 
   estimatedWeight: z.number()
     .finite()
@@ -119,5 +120,6 @@ export const cancelRequestSchema = z.object({
     .max(500)
     .default("")
 }).strict();
+
 
 
