@@ -1,4 +1,5 @@
-﻿import operatorRoutes from "./modules/operators/operator.routes.js";
+﻿import categoryRoutes from "./modules/categories/category.routes.js";
+import operatorRoutes from "./modules/operators/operator.routes.js";
 import protectedRoutes from "./modules/auth/protected.routes.js";
 import { toNodeHandler } from "better-auth/node";
 import { auth } from "./modules/auth/auth.js";
@@ -59,10 +60,13 @@ app.use("/api/access", protectedRoutes);
 
 app.use("/api/operators", operatorRoutes);
 
+app.use("/api/categories", categoryRoutes);
+
 app.use(notFound);
 app.use(errorHandler);
 
 export default app;
+
 
 
 
