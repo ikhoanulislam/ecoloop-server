@@ -1,4 +1,8 @@
-﻿import { Router } from "express";
+﻿import {
+  reconcileCustomerPayment
+} from "./payment-reconciliation.service.js";
+
+import { Router } from "express";
 
 import {
   requireAuth
@@ -116,4 +120,41 @@ router.get("/", async (req, res, next) => {
   }
 });
 
+router.post("/reconcile", async (req, res, next) => {
+
+  const parsed = checkoutSchema.safeParse(req.body);
+
+  if (!parsed.success) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid reconciliation request"
+    });
+  }
+
+  try {
+
+    const data = await reconcileCustomerPayment(
+      parsed.data.requestId,
+      req.user!.id
+    );
+
+    return res.json({
+      success: true,
+      data
+    });
+
+  } catch (error) {
+
+    if (error instanceof CheckoutError) {
+      return res.status(error.statusCode).json({
+        success: false,
+        message: error.message
+      });
+    }
+
+    next(error);
+  }
+});
+
 export default router;
+
