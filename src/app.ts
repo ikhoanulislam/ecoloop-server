@@ -1,4 +1,5 @@
-﻿import requestRoutes from "./modules/requests/request.routes.js";
+﻿import wasteUploadRoutes from "./modules/uploads/waste-upload.routes.js";
+import requestRoutes from "./modules/requests/request.routes.js";
 import areaRoutes from "./modules/areas/area.routes.js";
 import uploadRoutes from "./modules/uploads/upload.routes.js";
 import { databaseReady } from "./middlewares/database-ready.js";
@@ -68,6 +69,7 @@ app.use("/api/operators", operatorRoutes);
 app.use("/api/categories", categoryRoutes);
 
 app.use("/api/uploads", uploadRoutes);
+app.use("/api/uploads", wasteUploadRoutes);
 
 app.use("/api/areas", areaRoutes);
 
@@ -77,6 +79,7 @@ app.use(notFound);
 app.use(errorHandler);
 
 export default app;
+
 
 
 
