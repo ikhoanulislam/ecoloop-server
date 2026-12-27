@@ -1,4 +1,5 @@
-﻿import { getStripe } from "../../config/stripe.js";
+﻿import { releaseExpiredPayment } from "./payment-recovery.service.js";
+import { getStripe } from "../../config/stripe.js";
 import { Payment } from "./payment.model.js";
 import { WasteRequest } from "../requests/request.model.js";
 
@@ -102,10 +103,12 @@ export async function reconcileCustomerPayment(
     checkout.status === "expired" &&
     checkout.payment_status === "unpaid"
   ) {
-    return {
-      state: "CHECKOUT_EXPIRED",
-      canRetry: false
-    };
+    return releaseExpiredPayment(
+      requestId,
+      customerId,
+      String(payment._id),
+      payment.stripeSessionId
+    );
   }
 
   return {
@@ -113,3 +116,4 @@ export async function reconcileCustomerPayment(
     canRetry: false
   };
 }
+
