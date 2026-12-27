@@ -1,4 +1,5 @@
-﻿import categoryRoutes from "./modules/categories/category.routes.js";
+﻿import { databaseReady } from "./middlewares/database-ready.js";
+import categoryRoutes from "./modules/categories/category.routes.js";
 import operatorRoutes from "./modules/operators/operator.routes.js";
 import protectedRoutes from "./modules/auth/protected.routes.js";
 import { toNodeHandler } from "better-auth/node";
@@ -27,6 +28,7 @@ app.use(cors({
 }));
 
 app.use(morgan("dev"));
+app.use("/api", databaseReady);
 app.all("/api/auth/*splat", toNodeHandler(auth));
 app.use(express.json({ limit: "1mb" }));
 app.use("/api/ai", aiRoutes);
@@ -66,6 +68,7 @@ app.use(notFound);
 app.use(errorHandler);
 
 export default app;
+
 
 
 

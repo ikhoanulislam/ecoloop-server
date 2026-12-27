@@ -77,9 +77,14 @@ async function shutdown(exitCode = 0): Promise<void> {
   }
 }
 
-process.on("SIGINT", () => void shutdown());
-process.on("SIGTERM", () => void shutdown());
+if (process.env.VERCEL !== "1") {
+  process.on("SIGINT", () => void shutdown());
+  process.on("SIGTERM", () => void shutdown());
 
-void startServer();
+  void startServer();
+}
+
+export default app;
+
 
 
