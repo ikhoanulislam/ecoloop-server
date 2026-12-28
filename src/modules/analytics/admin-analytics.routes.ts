@@ -1,4 +1,5 @@
-﻿import { Router } from "express";
+import { getMonthlyAnalytics } from "./monthly-analytics.service.js";
+import { Router } from "express";
 
 import { WasteRequest } from "../requests/request.model.js";
 import { Payment } from "../payments/payment.model.js";
@@ -241,6 +242,20 @@ router.get("/summary", async (_req, res, next) => {
         recentRequests:
           requests?.recent ?? [],
       },
+    });
+
+  } catch (error) {
+    return next(error);
+  }
+});
+
+router.get("/monthly", async (_req, res, next) => {
+  try {
+    const data = await getMonthlyAnalytics();
+
+    return res.json({
+      success: true,
+      data,
     });
 
   } catch (error) {
