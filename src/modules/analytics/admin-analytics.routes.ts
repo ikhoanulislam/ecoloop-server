@@ -1,3 +1,4 @@
+import { getCenterAnalytics } from "./center-analytics.service.js";
 import { getAreaAnalytics } from "./area-analytics.service.js";
 import { getMonthlyAnalytics } from "./monthly-analytics.service.js";
 import { Router } from "express";
@@ -267,6 +268,20 @@ router.get("/monthly", async (_req, res, next) => {
 router.get("/areas", async (_req, res, next) => {
   try {
     const data = await getAreaAnalytics();
+
+    return res.json({
+      success: true,
+      data,
+    });
+
+  } catch (error) {
+    return next(error);
+  }
+});
+
+router.get("/centers", async (_req, res, next) => {
+  try {
+    const data = await getCenterAnalytics();
 
     return res.json({
       success: true,
