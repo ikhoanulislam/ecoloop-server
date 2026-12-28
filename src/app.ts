@@ -1,3 +1,6 @@
+import operatorRecyclingRoutes from "./modules/recycling/operator-recycling.routes.js";
+import customerAnalyticsRoutes from "./modules/analytics/customer-analytics.routes.js";
+import notificationRoutes from "./modules/notifications/notification.routes.js";
 import adminAnalyticsRoutes from "./modules/analytics/admin-analytics.routes.js";
 import adminRecyclingCenterRoutes from "./modules/recycling-centers/admin-recycling-center.routes.js";
 import operatorRecyclingCenterRoutes from "./modules/recycling-centers/operator-recycling-center.routes.js";
@@ -108,6 +111,12 @@ app.use(
 );
 
 app.use("/api/admin/analytics", adminAnalyticsRoutes);
+
+app.use("/api/notifications", notificationRoutes);
+
+app.use("/api/customer/analytics", customerAnalyticsRoutes);
+
+app.use("/api/operator/recycling", operatorRecyclingRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

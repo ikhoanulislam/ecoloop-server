@@ -1,4 +1,5 @@
-﻿import mongoose from "mongoose";
+import { notifyCommittedPayment } from "../notifications/payment-notification.service.js";
+import mongoose from "mongoose";
 import type Stripe from "stripe";
 
 import { Payment } from "./payment.model.js";
@@ -192,5 +193,10 @@ export async function settleStripePayment(
   } finally {
     await session.endSession();
   }
-}
 
+  await notifyCommittedPayment(
+    requestId,
+    customerId,
+    paymentId
+  );
+}

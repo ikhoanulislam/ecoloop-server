@@ -1,4 +1,4 @@
-﻿import { Schema, model } from "mongoose";
+import { Schema, model } from "mongoose";
 
 const categorySchema = new Schema(
   {
@@ -36,6 +36,12 @@ const categorySchema = new Schema(
     active: {
       type: Boolean,
       default: true
+    },
+    referenceVersion: {
+      type: Number,
+      default: 0,
+      min: 0,
+      select: false
     }
   },
   {

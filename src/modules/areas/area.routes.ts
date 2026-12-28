@@ -1,7 +1,9 @@
-﻿import { Router } from "express";
+import { Router } from "express";
 import { Types } from "mongoose";
 
 import { ServiceArea } from "./area.model.js";
+
+import { getAreaDependencies } from "./area-dependency.service.js";
 
 import {
   createAreaSchema,
@@ -211,6 +213,86 @@ router.patch("/:id", ...adminOnly, async (req, res, next) => {
 
     next(error);
   }
+});
+
+router.get("/:id/dependencies", ...adminOnly, async (req, res, next) => {
+
+  try {
+
+    const id = req.params.id;
+
+    if (
+
+      typeof id !== "string" ||
+
+      !/^[a-fA-F0-9]{24}$/.test(id)
+
+    ) {
+
+      res.status(400).json({
+
+        success: false,
+
+        message: "Invalid service area ID"
+
+      });
+
+      return;
+
+    }
+
+    const area = await ServiceArea.findById(id).lean();
+
+    if (!area) {
+
+      res.status(404).json({
+
+        success: false,
+
+        message: "Service area not found"
+
+      });
+
+      return;
+
+    }
+
+    const dependencies = await getAreaDependencies(id);
+
+    res.setHeader(
+
+      "Cache-Control",
+
+      "private, no-store"
+
+    );
+
+    res.json({
+
+      success: true,
+
+      data: {
+
+        areaId: String(area._id),
+
+        areaName: area.name,
+
+        city: area.city,
+
+        active: area.active,
+
+        ...dependencies
+
+      }
+
+    });
+
+  } catch (error) {
+
+    next(error);
+
+  }
+
 });
 
 router.delete("/:id", ...adminOnly, async (req, res, next) => {

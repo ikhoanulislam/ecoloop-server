@@ -1,4 +1,5 @@
-﻿import mongoose from "mongoose";
+import { notifyCommittedPayment } from "../notifications/payment-notification.service.js";
+import mongoose from "mongoose";
 import { randomUUID } from "node:crypto";
 
 import { Payment } from "./payment.model.js";
@@ -18,7 +19,7 @@ export async function settleZeroFeePayment(
 
   try {
 
-    return await session.withTransaction(async () => {
+    const result = await session.withTransaction(async () => {
 
       const request = await WasteRequest.findOne({
         _id: requestId,
@@ -150,6 +151,14 @@ export async function settleZeroFeePayment(
       };
 
     });
+
+    await notifyCommittedPayment(
+      requestId,
+      customerId,
+      result.paymentId
+    );
+
+    return result;
 
   } catch (error) {
 

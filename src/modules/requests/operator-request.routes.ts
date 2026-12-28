@@ -1,4 +1,5 @@
-﻿import { Router } from "express";
+import { notifyRequestEvent } from "../notifications/request-notification.events.js";
+import { Router } from "express";
 import { Types } from "mongoose";
 
 import { WasteRequest } from "./request.model.js";
@@ -395,6 +396,8 @@ router.patch("/:id/schedule", async (req, res) => {
     return;
   }
 
+  await notifyRequestEvent("COLLECTION_SCHEDULED", request, req.user!.id);
+
   res.json({
     success: true,
     message: "Collection scheduled successfully",
@@ -521,6 +524,8 @@ router.patch("/:id/collect", async (req, res) => {
     return;
   }
 
+  await notifyRequestEvent("WASTE_COLLECTED", request, req.user!.id);
+
   res.json({
     success: true,
     message: "Collection recorded and final fee calculated",
@@ -596,6 +601,8 @@ router.patch("/:id/await-payment", async (req, res) => {
     return;
   }
 
+  await notifyRequestEvent("PAYMENT_REQUIRED", request, req.user!.id);
+
   res.json({
     success: true,
     message: "Request is awaiting customer payment",
@@ -605,5 +612,3 @@ router.patch("/:id/await-payment", async (req, res) => {
 });
 
 export default router;
-
-

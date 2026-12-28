@@ -1,4 +1,4 @@
-﻿import { Schema, model } from "mongoose";
+import { Schema, model } from "mongoose";
 
 const areaSchema = new Schema(
   {
@@ -23,6 +23,12 @@ const areaSchema = new Schema(
     active: {
       type: Boolean,
       default: true
+    },
+    referenceVersion: {
+      type: Number,
+      default: 0,
+      min: 0,
+      select: false
     }
   },
   {

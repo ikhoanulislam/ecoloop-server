@@ -40,6 +40,13 @@ const recyclingCenterSchema = new Schema(
     active: {
       type: Boolean,
       default: true
+    },
+
+    referenceVersion: {
+      type: Number,
+      default: 0,
+      min: 0,
+      select: false
     }
   },
   {

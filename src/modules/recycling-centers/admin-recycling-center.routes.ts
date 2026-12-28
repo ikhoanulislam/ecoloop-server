@@ -3,6 +3,8 @@ import { Types } from "mongoose";
 
 import { RecyclingCenter } from "./recycling-center.model.js";
 
+import { getCenterPerformance } from "./center-performance.service.js";
+
 import {
   createCenterSchema,
   updateCenterSchema,
@@ -126,6 +128,82 @@ router.patch("/:id", async (req, res) => {
     message: "Recycling center updated successfully",
     data: center
   });
+});
+
+router.get("/:id/performance", async (req, res, next) => {
+
+  try {
+
+    const id = req.params.id;
+
+    if (
+
+      typeof id !== "string" ||
+
+      !/^[a-fA-F0-9]{24}$/.test(id)
+
+    ) {
+
+      return res.status(400).json({
+
+        success: false,
+
+        message: "Invalid recycling center ID"
+
+      });
+
+    }
+
+    const center = await RecyclingCenter.findById(id).lean();
+
+    if (!center) {
+
+      return res.status(404).json({
+
+        success: false,
+
+        message: "Recycling center not found"
+
+      });
+
+    }
+
+    const performance = await getCenterPerformance(id);
+
+    res.setHeader(
+
+      "Cache-Control",
+
+      "private, no-store"
+
+    );
+
+    return res.json({
+
+      success: true,
+
+      data: {
+
+        centerId: String(center._id),
+
+        centerName: center.name,
+
+        city: center.city,
+
+        active: center.active,
+
+        ...performance
+
+      }
+
+    });
+
+  } catch (error) {
+
+    next(error);
+
+  }
+
 });
 
 export default router;

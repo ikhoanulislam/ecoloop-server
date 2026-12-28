@@ -4,7 +4,7 @@ import { WasteRequest } from "../requests/request.model.js";
 import { Payment } from "../payments/payment.model.js";
 import { toMinorUnits } from "../payments/payment.constants.js";
 
-import { RecyclingCenter } from "../recycling-centers/recycling-center.model.js";
+import { lockRecyclingCenter } from "../recycling-centers/center-reference.service.js";
 import { RecyclingRecord } from "./recycling.model.js";
 
 import { calculateRecycling } from "./recycling.rules.js";
@@ -100,10 +100,7 @@ export async function completeRecycling(
       let centerName = "";
 
       if (input.centerId) {
-        const center = await RecyclingCenter.findOne({
-          _id: input.centerId,
-          active: true
-        }).session(session).lean();
+        const center = await lockRecyclingCenter(input.centerId, session);
 
         if (!center) {
           throw new RecyclingError(

@@ -1,4 +1,5 @@
-﻿import { ObjectId } from "mongodb";
+import { notifyRequestEvent } from "../notifications/request-notification.events.js";
+import { ObjectId } from "mongodb";
 import { authMongoClient } from "../auth/auth.js";
 import { env } from "../../config/env.js";
 
@@ -238,6 +239,8 @@ router.patch("/:id/approve", async (req, res) => {
     return;
   }
 
+  await notifyRequestEvent("REQUEST_APPROVED", request, req.user!.id);
+
   res.json({
     success: true,
     message: "Request approved and operator assigned",
@@ -307,6 +310,8 @@ router.patch("/:id/reject", async (req, res) => {
 
     return;
   }
+
+  await notifyRequestEvent("REQUEST_REJECTED", request, req.user!.id);
 
   res.json({
     success: true,
@@ -416,6 +421,8 @@ router.patch("/:id/reassign", async (req, res) => {
     return;
   }
 
+  await notifyRequestEvent("OPERATOR_REASSIGNED", request, req.user!.id, current.operatorId);
+
   res.json({
     success: true,
     message: "Operator reassigned successfully",
@@ -424,4 +431,3 @@ router.patch("/:id/reassign", async (req, res) => {
 });
 
 export default router;
-

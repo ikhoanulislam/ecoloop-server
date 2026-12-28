@@ -1,7 +1,9 @@
-﻿import { Router } from "express";
+import { Router } from "express";
 import { Types } from "mongoose";
 
 import { Category } from "./category.model.js";
+import { WasteRequest } from "../requests/request.model.js";
+import { RecyclingRecord } from "../recycling/recycling.model.js";
 
 import {
   createCategorySchema,
@@ -209,45 +211,100 @@ router.patch("/:id", ...adminOnly, async (req, res, next) => {
   }
 });
 
-// Soft delete
+// Dependency-aware category removal.
+// Permanent deletion remains disabled until
+// request creation and deletion are coordinated.
 
 router.delete("/:id", ...adminOnly, async (req, res, next) => {
   try {
+
     const id = req.params.id;
 
-    if (typeof id !== "string" || !Types.ObjectId.isValid(id)) {
+    if (
+      typeof id !== "string" ||
+      !/^[a-fA-F0-9]{24}$/.test(id)
+    ) {
+
       res.status(400).json({
         success: false,
         message: "Invalid category ID"
       });
+
       return;
+
     }
 
+    const categoryId = new Types.ObjectId(id);
+
     const category = await Category.findByIdAndUpdate(
-      id,
+      categoryId,
       { $set: { active: false } },
-      { new: true }
+      { new: true, runValidators: true }
     );
 
     if (!category) {
+
       res.status(404).json({
         success: false,
         message: "Category not found"
       });
+
       return;
+
     }
 
+    const [requestReference, recyclingReference] =
+      await Promise.all([
+
+        WasteRequest.exists({
+          "items.categoryId": categoryId
+        }),
+
+        RecyclingRecord.exists({
+          "materials.categoryId": categoryId
+        })
+
+      ]);
+
+    const hasDependencies = Boolean(
+      requestReference || recyclingReference
+    );
+
     res.json({
+
       success: true,
-      message: "Category deactivated successfully",
-      data: category
+
+      message: hasDependencies
+        ? "Category deactivated. Historical records preserved."
+        : "Unused category deactivated successfully.",
+
+      data: category,
+
+      removal: {
+
+        action: "deactivated",
+
+        hasDependencies,
+
+        dependencies: {
+
+          pickupRequests: Boolean(requestReference),
+
+          recyclingRecords: Boolean(recyclingReference)
+
+        },
+
+        permanentDeletionEnabled: false
+
+      }
+
     });
+
   } catch (error) {
+
     next(error);
+
   }
 });
 
 export default router;
-
-
-

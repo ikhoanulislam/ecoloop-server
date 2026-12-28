@@ -1,4 +1,5 @@
-﻿import { betterAuth } from "better-auth";
+import { betterAuth } from "better-auth";
+import { z } from "zod";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { jwt } from "better-auth/plugins";
 import { MongoClient } from "mongodb";
@@ -49,6 +50,19 @@ export const auth = betterAuth({
 
   user: {
     additionalFields: {
+      phone: {
+        type: "string",
+        required: false,
+        input: true,
+        validator: {
+          input: z.string()
+            .trim()
+            .regex(
+              /^(?:\+8801[3-9]\d{8}|01[3-9]\d{8})?$/,
+              "Enter a valid Bangladesh mobile number"
+            )
+        }
+      },
       role: {
         type: "string",
         required: true,

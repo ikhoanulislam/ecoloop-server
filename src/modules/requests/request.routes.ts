@@ -1,4 +1,5 @@
-﻿import { WasteUpload } from "../uploads/waste-upload.model.js";
+import { notifyRequestEvent } from "../notifications/request-notification.events.js";
+import { WasteUpload } from "../uploads/waste-upload.model.js";
 import { Router } from "express";
 import { Types } from "mongoose";
 
@@ -177,6 +178,8 @@ router.post("/", async (req, res, next) => {
       }]
 
     });
+
+    await notifyRequestEvent("REQUEST_CREATED", request, req.user!.id);
 
     res.status(201).json({
       success: true,
@@ -397,6 +400,8 @@ router.patch("/:id/cancel", async (req, res, next) => {
       return;
     }
 
+    await notifyRequestEvent("REQUEST_CANCELLED", request, req.user!.id);
+
     res.json({
       success: true,
       message: "Pickup request cancelled successfully",
@@ -410,4 +415,3 @@ router.patch("/:id/cancel", async (req, res, next) => {
 });
 
 export default router;
-

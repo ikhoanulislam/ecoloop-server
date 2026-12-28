@@ -1,3 +1,4 @@
+import { notifyRecyclingCompleted } from "../notifications/settlement-notification.events.js";
 import { Router } from "express";
 
 import { requireAuth } from "../../middlewares/require-auth.js";
@@ -45,6 +46,12 @@ router.post("/:id", async (req, res, next) => {
       id,
       req.user!.id,
       parsed.data
+    );
+
+    await notifyRecyclingCompleted(
+      result.request,
+      String(result.recycling._id),
+      req.user!.id
     );
 
     return res.status(201).json({

@@ -1,5 +1,7 @@
-﻿import { operatorStatusSchema, updateOperatorSchema } from "./operator.schema.js";
+import { operatorStatusSchema, updateOperatorSchema } from "./operator.schema.js";
 import { Router } from "express";
+
+import { getOperatorWorkload } from "./operator-workload.service.js";
 import { ObjectId } from "mongodb";
 
 import { auth, authMongoClient } from "../auth/auth.js";
@@ -163,6 +165,76 @@ router.get("/", async (req, res, next) => {
   }
 });
 
+router.get("/:id/workload", async (req, res, next) => {
+
+  try {
+
+    const id = req.params.id;
+
+    if (
+      typeof id !== "string" ||
+      !/^[a-fA-F0-9]{24}$/.test(id)
+    ) {
+
+      res.status(400).json({
+
+        success: false,
+
+        message: "Invalid operator ID"
+
+      });
+
+      return;
+
+    }
+
+    const operator = await users.findOne({
+
+      _id: new ObjectId(id),
+
+      role: "operator"
+
+    }, { projection });
+
+    if (!operator) {
+
+      res.status(404).json({
+
+        success: false,
+
+        message: "Operator not found"
+
+      });
+
+      return;
+
+    }
+
+    const workload = await getOperatorWorkload(
+      new ObjectId(id).toHexString()
+    );
+
+    res.setHeader(
+      "Cache-Control",
+      "private, no-store"
+    );
+
+    res.json({
+
+      success: true,
+
+      data: workload
+
+    });
+
+  } catch (error) {
+
+    next(error);
+
+  }
+
+});
+
 router.get("/:id", async (req, res, next) => {
   try {
     if (!ObjectId.isValid(req.params.id)) {
@@ -222,6 +294,53 @@ router.patch("/:id/status", async (req, res, next) => {
     }
 
     const operatorId = new ObjectId(id);
+
+    const existingOperator = await users.findOne({
+
+      _id: operatorId,
+
+      role: "operator"
+
+    }, { projection });
+
+    if (!existingOperator) {
+
+      res.status(404).json({
+
+        success: false,
+
+        message: "Operator not found"
+
+      });
+
+      return;
+
+    }
+
+    if (!parsed.data.active) {
+
+      const workload = await getOperatorWorkload(
+        operatorId.toHexString()
+      );
+
+      if (!workload.canDeactivate) {
+
+        res.status(409).json({
+
+          success: false,
+
+          message:
+            "Resolve outstanding pickup and recycling assignments before deactivating this operator.",
+
+          data: workload
+
+        });
+
+        return;
+
+      }
+
+    }
 
     const result = await users.updateOne(
       {
@@ -324,5 +443,3 @@ router.patch("/:id", async (req, res, next) => {
 });
 
 export default router;
-
-
