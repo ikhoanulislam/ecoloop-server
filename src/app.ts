@@ -1,3 +1,4 @@
+import adminAnalyticsRoutes from "./modules/analytics/admin-analytics.routes.js";
 import adminRecyclingCenterRoutes from "./modules/recycling-centers/admin-recycling-center.routes.js";
 import operatorRecyclingCenterRoutes from "./modules/recycling-centers/operator-recycling-center.routes.js";
 
@@ -105,6 +106,8 @@ app.use(
   "/api/operator/recycling-centers",
   operatorRecyclingCenterRoutes
 );
+
+app.use("/api/admin/analytics", adminAnalyticsRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
