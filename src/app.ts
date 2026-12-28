@@ -1,4 +1,5 @@
-﻿import { stripeWebhook } from "./modules/payments/payment-webhook.handler.js";
+﻿import paymentRoutes from "./modules/payments/payment.routes.js";
+import { stripeWebhook } from "./modules/payments/payment-webhook.handler.js";
 
 import operatorRequestRoutes from "./modules/requests/operator-request.routes.js";
 import adminRequestRoutes from "./modules/requests/admin-request.routes.js";
@@ -90,10 +91,13 @@ app.use("/api/requests", requestRoutes);
 app.use("/api/admin/requests", adminRequestRoutes);
 app.use("/api/operator/requests", operatorRequestRoutes);
 
+app.use("/api/payments", paymentRoutes);
+
 app.use(notFound);
 app.use(errorHandler);
 
 export default app;
+
 
 
 

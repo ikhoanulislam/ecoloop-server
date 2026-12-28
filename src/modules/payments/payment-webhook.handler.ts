@@ -64,7 +64,7 @@ export async function stripeWebhook(
         const eventSession = event.data.object;
 
         // Ignore sessions not created by EcoLoop.
-        if (!eventSession.metadata?.paymentId) {
+        if (eventSession.metadata?.application !== "ecoloop" || !eventSession.metadata?.paymentId) {
           break;
         }
 
@@ -104,3 +104,4 @@ export async function stripeWebhook(
     });
   }
 }
+

@@ -151,6 +151,13 @@ export async function createCustomerCheckout(
 
   const amountMinor = toMinorUnits(request.finalFee);
 
+    if (amountMinor > 0 && amountMinor < 7500) {
+      throw new CheckoutError(
+        "Card checkout currently requires at least BDT 75. Please contact support.",
+        409
+      );
+    }
+
   if (amountMinor === 0) {
     throw new CheckoutError(
       "This request requires no-charge settlement",
@@ -325,6 +332,7 @@ export async function createCustomerCheckout(
         `${returnUrl}?payment=cancelled`,
 
       metadata: {
+        application: "ecoloop",
         paymentId: String(payment._id),
         requestId,
         customerId
@@ -370,4 +378,5 @@ export async function createCustomerCheckout(
     currency: PAYMENT_CURRENCY
   };
 }
+
 
