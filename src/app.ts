@@ -1,4 +1,7 @@
-﻿import paymentRoutes from "./modules/payments/payment.routes.js";
+import adminRecyclingCenterRoutes from "./modules/recycling-centers/admin-recycling-center.routes.js";
+import operatorRecyclingCenterRoutes from "./modules/recycling-centers/operator-recycling-center.routes.js";
+
+import paymentRoutes from "./modules/payments/payment.routes.js";
 import { stripeWebhook } from "./modules/payments/payment-webhook.handler.js";
 
 import operatorRequestRoutes from "./modules/requests/operator-request.routes.js";
@@ -93,22 +96,17 @@ app.use("/api/operator/requests", operatorRequestRoutes);
 
 app.use("/api/payments", paymentRoutes);
 
+app.use(
+  "/api/admin/recycling-centers",
+  adminRecyclingCenterRoutes
+);
+
+app.use(
+  "/api/operator/recycling-centers",
+  operatorRecyclingCenterRoutes
+);
+
 app.use(notFound);
 app.use(errorHandler);
 
 export default app;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
