@@ -1,4 +1,6 @@
-﻿import operatorRequestRoutes from "./modules/requests/operator-request.routes.js";
+﻿import { stripeWebhook } from "./modules/payments/payment-webhook.handler.js";
+
+import operatorRequestRoutes from "./modules/requests/operator-request.routes.js";
 import adminRequestRoutes from "./modules/requests/admin-request.routes.js";
 import wasteUploadRoutes from "./modules/uploads/waste-upload.routes.js";
 import requestRoutes from "./modules/requests/request.routes.js";
@@ -36,6 +38,15 @@ app.use(cors({
 app.use(morgan("dev"));
 app.use("/api", databaseReady);
 app.all("/api/auth/*splat", toNodeHandler(auth));
+app.post(
+  "/api/payments/webhook",
+  express.raw({
+    type: "application/json",
+    limit: "1mb"
+  }),
+  stripeWebhook
+);
+
 app.use(express.json({ limit: "1mb" }));
 app.use("/api/ai", aiRoutes);
 app.use(express.urlencoded({ extended: true }));
@@ -83,6 +94,7 @@ app.use(notFound);
 app.use(errorHandler);
 
 export default app;
+
 
 
 
