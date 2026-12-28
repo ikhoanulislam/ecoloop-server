@@ -1,4 +1,6 @@
-﻿import {
+import { WasteRequest } from "../requests/request.model.js";
+
+import {
   settleZeroFeePayment
 } from "./payment-zero-fee.service.js";
 
@@ -69,6 +71,89 @@ router.post("/checkout", async (req, res, next) => {
       });
     }
 
+    next(error);
+  }
+});
+
+
+router.get("/summary", async (req, res, next) => {
+  try {
+    const customerId = req.user!.id;
+
+    const [paid, outstanding] = await Promise.all([
+      Payment.aggregate<{
+        totalPaidMinor: number;
+        paidRequests: number;
+      }>([
+        {
+          $match: {
+            customerId,
+            status: "PAID",
+            currency: "bdt"
+          }
+        },
+        {
+          $group: {
+            _id: "$requestId",
+            amountMinor: { $sum: "$amountMinor" }
+          }
+        },
+        {
+          $group: {
+            _id: null,
+            totalPaidMinor: { $sum: "$amountMinor" },
+            paidRequests: { $sum: 1 }
+          }
+        }
+      ]),
+
+      WasteRequest.aggregate<{
+        outstandingMinor: number;
+        outstandingRequests: number;
+      }>([
+        {
+          $match: {
+            customerId,
+            status: "AWAITING_PAYMENT",
+            paymentStatus: {
+              $in: ["UNPAID", "PENDING", "FAILED"]
+            },
+            finalFee: {
+              $type: "number",
+              $gte: 0
+            }
+          }
+        },
+        {
+          $group: {
+            _id: null,
+            outstandingMinor: {
+              $sum: {
+                $round: [
+                  { $multiply: ["$finalFee", 100] },
+                  0
+                ]
+              }
+            },
+            outstandingRequests: { $sum: 1 }
+          }
+        }
+      ])
+    ]);
+
+    return res.json({
+      success: true,
+      data: {
+        currency: "bdt",
+        totalPaidMinor: paid[0]?.totalPaidMinor ?? 0,
+        paidRequests: paid[0]?.paidRequests ?? 0,
+        outstandingMinor:
+          outstanding[0]?.outstandingMinor ?? 0,
+        outstandingRequests:
+          outstanding[0]?.outstandingRequests ?? 0
+      }
+    });
+  } catch (error) {
     next(error);
   }
 });
@@ -197,5 +282,3 @@ router.post("/settle-free", async (req, res, next) => {
 });
 
 export default router;
-
-
