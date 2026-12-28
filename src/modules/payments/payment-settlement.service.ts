@@ -64,8 +64,15 @@ export async function settleStripePayment(
         throw new Error("Payment record not found");
       }
 
+      const recoverableSession =
+        payment.status === "CREATING" &&
+        !payment.stripeSessionId;
+
       if (
-        payment.stripeSessionId !== checkout.id ||
+        (
+          payment.stripeSessionId !== checkout.id &&
+          !recoverableSession
+        ) ||
         payment.currency !== checkout.currency ||
         payment.amountMinor !== checkout.amount_total
       ) {
@@ -104,7 +111,10 @@ export async function settleStripePayment(
       }
 
       if (
-        payment.status !== "PENDING" ||
+        (
+          payment.status !== "PENDING" &&
+          !recoverableSession
+        ) ||
         request.status !== "AWAITING_PAYMENT" ||
         !["UNPAID", "PENDING", "FAILED"].includes(
           request.paymentStatus
@@ -118,12 +128,16 @@ export async function settleStripePayment(
       const paymentResult = await Payment.updateOne(
         {
           _id: payment._id,
-          status: "PENDING",
-          stripeSessionId: checkout.id
+          status: payment.status,
+          $or: [
+            { stripeSessionId: checkout.id },
+            { stripeSessionId: { $exists: false } }
+          ]
         },
         {
           $set: {
             status: "PAID",
+            stripeSessionId: checkout.id,
             stripePaymentIntentId: intentId,
             paidAt
           }
@@ -179,3 +193,4 @@ export async function settleStripePayment(
     await session.endSession();
   }
 }
+
