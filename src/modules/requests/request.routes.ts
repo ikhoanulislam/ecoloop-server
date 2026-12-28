@@ -5,7 +5,7 @@ import { Types } from "mongoose";
 
 import { WasteRequest } from "./request.model.js";
 import { Category } from "../categories/category.model.js";
-import { ServiceArea } from "../areas/area.model.js";
+import { lockServiceArea } from "../areas/area-reference.service.js";
 
 import {
   createRequestSchema,
@@ -20,6 +20,8 @@ import {
 
 import { requireAuth } from "../../middlewares/require-auth.js";
 import { requireRole } from "../../middlewares/require-role.js";
+
+class PickupValidationError extends Error {}
 
 const router = Router();
 
@@ -47,36 +49,41 @@ router.post("/", async (req, res, next) => {
 
     const input = parsed.data;
 
-    const [categories, area] = await Promise.all([
+    const session = await WasteRequest.startSession();
 
-      Category.find({
-        _id: {
-          $in: input.items.map(item => item.categoryId)
-        },
-        active: true
-      }).lean(),
+    try {
 
-      ServiceArea.findOne({
-        _id: input.areaId,
-        active: true
-      }).lean()
+    const request = await session.withTransaction(async () => {
 
-    ]);
+    const categoryIds = input.items.map(
+      item => new Types.ObjectId(item.categoryId).toHexString()
+    );
 
-    if (!area) {
-      res.status(400).json({
-        success: false,
-        message: "Selected service area is unavailable"
-      });
-      return;
+    if (new Set(categoryIds).size !== categoryIds.length) {
+      throw new PickupValidationError("Duplicate waste categories");
     }
 
-    if (categories.length !== input.items.length) {
-      res.status(400).json({
-        success: false,
-        message: "One or more waste categories are unavailable"
-      });
-      return;
+    const categories = [];
+
+    for (const categoryId of [...categoryIds].sort()) {
+
+      const category = await Category.findOneAndUpdate(
+        { _id: categoryId, active: true },
+        { $inc: { referenceVersion: 1 } },
+        { session, new: true, timestamps: false }
+      ).lean();
+
+      if (!category) {
+        throw new PickupValidationError("Waste category unavailable");
+      }
+
+      categories.push(category);
+    }
+
+    const area = await lockServiceArea(input.areaId, session);
+
+    if (!area) {
+      throw new PickupValidationError("Service area unavailable");
     }
 
     const categoryMap = new Map(
@@ -91,26 +98,18 @@ router.post("/", async (req, res, next) => {
     );
 
     if (new Set(uploadIds).size !== uploadIds.length) {
-      res.status(400).json({
-        success: false,
-        message: "Select a separate photo for each material"
-      });
-      return;
+      throw new PickupValidationError("Select a separate photo for each material");
     }
 
     const uploads = uploadIds.length
       ? await WasteUpload.find({
           _id: { $in: uploadIds },
           customerId: user.id
-        }).lean()
+        }).session(session).lean()
       : [];
 
     if (uploads.length !== uploadIds.length) {
-      res.status(400).json({
-        success: false,
-        message: "One or more waste images are unavailable"
-      });
-      return;
+      throw new PickupValidationError("One or more waste images are unavailable");
     }
 
     const uploadMap = new Map(
@@ -122,7 +121,7 @@ router.post("/", async (req, res, next) => {
 
     const items = input.items.map(item => {
 
-      const category = categoryMap.get(item.categoryId)!;
+      const category = categoryMap.get(new Types.ObjectId(item.categoryId).toHexString())!;
 
       return {
         categoryId: category._id,
@@ -145,7 +144,7 @@ router.post("/", async (req, res, next) => {
 
     const id = new Types.ObjectId();
 
-    const request = await WasteRequest.create({
+    const [created] = await WasteRequest.create([{
 
       _id: id,
       requestNumber: `ECO-${id.toHexString().toUpperCase()}`,
@@ -177,6 +176,10 @@ router.post("/", async (req, res, next) => {
         note: "Pickup request submitted"
       }]
 
+    }], { session });
+
+    return created;
+
     });
 
     await notifyRequestEvent("REQUEST_CREATED", request, req.user!.id);
@@ -187,7 +190,18 @@ router.post("/", async (req, res, next) => {
       data: request
     });
 
+    } finally {
+      await session.endSession();
+    }
+
   } catch (error) {
+    if (error instanceof PickupValidationError) {
+      res.status(400).json({
+        success: false,
+        message: error.message
+      });
+      return;
+    }
     next(error);
   }
 

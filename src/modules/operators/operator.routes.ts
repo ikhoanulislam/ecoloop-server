@@ -1,3 +1,5 @@
+import { changeOperatorStatus } from "./operator-status.service.js";
+import { OperatorTransactionError } from "./operator-transaction.service.js";
 import { operatorStatusSchema, updateOperatorSchema } from "./operator.schema.js";
 import { Router } from "express";
 
@@ -274,109 +276,33 @@ router.get("/:id", async (req, res, next) => {
 router.patch("/:id/status", async (req, res, next) => {
   try {
     const id = req.params.id;
-
-    if (!ObjectId.isValid(id)) {
-      res.status(400).json({
-        success: false,
-        message: "Invalid operator ID"
-      });
-      return;
-    }
-
     const parsed = operatorStatusSchema.safeParse(req.body);
 
-    if (!parsed.success) {
+    if (!ObjectId.isValid(id) || !parsed.success) {
       res.status(400).json({
         success: false,
-        message: "Invalid account status"
+        message: "Invalid operator status update"
       });
       return;
     }
 
-    const operatorId = new ObjectId(id);
-
-    const existingOperator = await users.findOne({
-
-      _id: operatorId,
-
-      role: "operator"
-
-    }, { projection });
-
-    if (!existingOperator) {
-
-      res.status(404).json({
-
-        success: false,
-
-        message: "Operator not found"
-
-      });
-
-      return;
-
-    }
-
-    if (!parsed.data.active) {
-
-      const workload = await getOperatorWorkload(
-        operatorId.toHexString()
-      );
-
-      if (!workload.canDeactivate) {
-
-        res.status(409).json({
-
-          success: false,
-
-          message:
-            "Resolve outstanding pickup and recycling assignments before deactivating this operator.",
-
-          data: workload
-
-        });
-
-        return;
-
-      }
-
-    }
-
-    const result = await users.updateOne(
-      {
-        _id: operatorId,
-        role: "operator"
-      },
-      {
-        $set: {
-          active: parsed.data.active,
-          updatedAt: new Date()
-        }
-      }
-    );
-
-    if (result.matchedCount === 0) {
-      res.status(404).json({
-        success: false,
-        message: "Operator not found"
-      });
-      return;
-    }
-
-    const operator = await users.findOne(
-      { _id: operatorId, role: "operator" },
-      { projection }
-    );
+    const operator = await changeOperatorStatus(id, parsed.data.active);
 
     res.json({
       success: true,
-      message: parsed.data.active
-        ? "Operator activated successfully"
-        : "Operator deactivated successfully",
+      message: "Operator status updated",
       data: operator
     });
 
   } catch (error) {
+    if (error instanceof OperatorTransactionError) {
+      res.status(error.status).json({
+        success: false,
+        message: error.message
+      });
+      return;
+    }
+
     next(error);
   }
 });
